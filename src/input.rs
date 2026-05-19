@@ -2,10 +2,8 @@
 
 use std::io::{self, Read, Write};
 use std::ops;
-use std::os::fd::AsFd;
 
 use event::{self, Event, Key};
-use raw::IntoRawMode;
 
 /// An iterator over input keys.
 pub struct Keys<R> {
@@ -124,15 +122,6 @@ pub trait TermRead {
     /// EOT and ETX will abort the prompt, returning `None`. Newline or carriage return will
     /// complete the input.
     fn read_line(&mut self) -> io::Result<Option<String>>;
-
-    /// Read a password.
-    ///
-    /// EOT and ETX will abort the prompt, returning `None`. Newline or carriage return will
-    /// complete the input.
-    fn read_passwd<W: Write + AsFd>(&mut self, writer: &mut W) -> io::Result<Option<String>> {
-        let _raw = writer.into_raw_mode()?;
-        self.read_line()
-    }
 }
 
 impl<R: Read + TermReadEventsAndRaw> TermRead for R {
@@ -233,18 +222,6 @@ impl<W: Write> Write for MouseTerminal<W> {
 
     fn flush(&mut self) -> io::Result<()> {
         self.term.flush()
-    }
-}
-
-#[cfg(unix)]
-mod unix_impl {
-    use super::*;
-    use std::os::unix::io::{AsRawFd, RawFd};
-
-    impl<W: Write + AsRawFd> AsRawFd for MouseTerminal<W> {
-        fn as_raw_fd(&self) -> RawFd {
-            self.term.as_raw_fd()
-        }
     }
 }
 
